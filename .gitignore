@@ -1,0 +1,14 @@
+# Ignore the virtual environment
+venv/
+backend/venv/
+
+# Ignore compiled python files
+__pycache__/
+*.pyc
+
+# Ignore system files
+.DS_Store
+Thumbs.db
+
+# Ignore environment variables (optional for now, but good practice)
+.env

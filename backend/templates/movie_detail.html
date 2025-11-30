@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ movie.title }} - CineBook</title>
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+
+    <nav class="navbar">
+        <div class="container">
+            <a href="/" class="navbar-brand">CineBook</a>
+            <div class="navbar-links">
+                <a href="/">Home</a>
+                <a href="/admin" target="_blank">Admin</a>
+                
+                <!-- UPDATED LINKS HERE -->
+                {% if user.is_authenticated %}
+                    <span style="color: #ccc; margin-right: 10px;">Hi, {{ user.username }}</span>
+                    <a href="{% url 'logout' %}">Logout</a>
+                {% else %}
+                    <a href="{% url 'login' %}">Login</a>
+                    <a href="{% url 'signup' %}" class="btn btn-primary">Sign Up</a>
+                {% endif %}
+            </div>
+        </div>
+    </nav>
+
+    <main class="container detail-container">
+        <div class="movie-detail-grid">
+            <img src="{{ movie.poster_url }}" alt="{{ movie.title }} Poster" class="detail-poster" onerror="this.src='https://placehold.co/400x600/333/FFF?text={{ movie.title|urlencode }}'">
+            <div class="detail-content">
+                <h1>{{ movie.title }}</h1>
+                <div class="detail-meta">
+                    <span class="detail-genre">{{ movie.genre }}</span>
+                    <span class="detail-duration">{{ movie.duration }} minutes</span>
+                    <span class="detail-release">{{ movie.release_date|date:"F d, Y" }}</span>
+                </div>
+                <h2>Description</h2>
+                <p>{{ movie.description }}</p>
+            </div>
+        </div>
+
+        <div class="showtime-container">
+            <h2>Select a Showtime</h2>
+            
+            {% if shows %}
+                <ul class="showtime-list">
+                    {% for show in shows %}
+                        <li class="showtime-item">
+                            <div class="showtime-info">
+                                <h3>{{ show.theater.name }}</h3>
+                                <p>{{ show.theater.location }}</p>
+                            </div>
+                            <div class="showtime-time-price">
+                                <strong>{{ show.show_time|date:"g:i A" }}</strong>
+                                <p>Rs. {{ show.price }}</p>
+                            </div>
+                            <!-- THIS BUTTON LINKS TO SEAT SELECTION -->
+                            <a href="{% url 'seat_selection' show.id %}" class="btn btn-primary">Select Seats</a>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p>Sorry, there are no available showtimes for this movie.</p>
+                <p>Please add a Theater and then a Show in the admin panel.</p>
+            {% endif %}
+        </div>
+
+    </main>
+    
+    <footer class="footer">
+        <div class="container">
+            <p>&copy; 2025 CineBook. All rights reserved. BCA Project.</p>
+        </div>
+    </footer>
+
+</body>
+</html>

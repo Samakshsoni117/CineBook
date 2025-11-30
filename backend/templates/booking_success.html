@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Booking Confirmed - CineBook</title>
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    <style>
+        .ticket-container {
+            max-width: 600px;
+            margin: 50px auto;
+            background-color: #fff;
+            color: #333;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 4px 20px rgba(255, 255, 255, 0.1);
+        }
+        
+        .ticket-header {
+            background-color: #E50914;
+            color: #fff;
+            padding: 20px;
+            text-align: center;
+        }
+        
+        .ticket-header h2 {
+            margin: 0;
+            font-size: 24px;
+        }
+        
+        .ticket-body {
+            padding: 30px;
+        }
+        
+        .ticket-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 15px;
+            border-bottom: 1px dashed #ccc;
+            padding-bottom: 15px;
+        }
+        
+        .ticket-row:last-child {
+            border-bottom: none;
+        }
+        
+        .ticket-label {
+            color: #666;
+            font-weight: 600;
+        }
+        
+        .ticket-value {
+            font-weight: 700;
+            color: #000;
+        }
+        
+        .ticket-footer {
+            background-color: #f4f4f4;
+            padding: 20px;
+            text-align: center;
+        }
+        
+        .qr-placeholder {
+            margin: 20px 0;
+            opacity: 0.5;
+        }
+    </style>
+</head>
+<body>
+
+    <nav class="navbar">
+        <div class="container">
+            <a href="/" class="navbar-brand">CineBook</a>
+            <div class="navbar-links">
+                <a href="/">Home</a>
+                <a href="{% url 'logout' %}">Logout</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="ticket-container">
+            <div class="ticket-header">
+                <h2>Booking Confirmed!</h2>
+                <p>Your ticket has been successfully booked.</p>
+            </div>
+            
+            <div class="ticket-body">
+                <div class="ticket-row">
+                    <span class="ticket-label">Booking ID</span>
+                    <span class="ticket-value">#{{ booking.id }}</span>
+                </div>
+                <div class="ticket-row">
+                    <span class="ticket-label">Movie</span>
+                    <span class="ticket-value">{{ booking.show.movie.title }}</span>
+                </div>
+                <div class="ticket-row">
+                    <span class="ticket-label">Theater</span>
+                    <span class="ticket-value">{{ booking.show.theater.name }}</span>
+                </div>
+                <div class="ticket-row">
+                    <span class="ticket-label">Date & Time</span>
+                    <span class="ticket-value">{{ booking.show.show_time|date:"F d, Y - g:i A" }}</span>
+                </div>
+                <div class="ticket-row">
+                    <span class="ticket-label">Seats</span>
+                    <span class="ticket-value">{{ booking.seat_numbers }}</span>
+                </div>
+                <div class="ticket-row">
+                    <span class="ticket-label">Total Amount</span>
+                    <span class="ticket-value" style="color: #E50914; font-size: 18px;">Rs. {{ booking.total_cost }}</span>
+                </div>
+                
+                <div style="text-align: center;" class="qr-placeholder">
+                    <!-- Placeholder for a QR code image -->
+                    <img src="https://placehold.co/150x150?text=QR+Code" alt="QR Code">
+                </div>
+            </div>
+            
+            <div class="ticket-footer">
+                <a href="/" class="btn btn-secondary">Back to Home</a>
+                <button onclick="window.print()" class="btn btn-primary">Print Ticket</button>
+            </div>
+        </div>
+    </div>
+
+</body>
+</html>

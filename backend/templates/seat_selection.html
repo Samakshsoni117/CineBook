@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Select Seats - {{ show.movie.title }}</title>
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    
+    <!-- INTERNAL CSS TO FORCE GRID VISIBILITY -->
+    <style>
+        .seat-selection-container {
+            text-align: center;
+            margin-top: 40px;
+            color: #fff;
+        }
+
+        .screen {
+            background-color: #fff;
+            height: 50px;
+            width: 100%;
+            max-width: 500px;
+            margin: 20px auto 40px;
+            box-shadow: 0 3px 10px rgba(255,255,255,0.7);
+            transform: rotateX(-45deg);
+            text-align: center;
+            line-height: 50px;
+            color: #000;
+            font-weight: bold;
+            letter-spacing: 5px;
+        }
+
+        .seat-grid {
+            display: grid;
+            grid-template-columns: repeat(8, 40px); /* 8 Columns */
+            gap: 10px;
+            justify-content: center;
+            margin-bottom: 30px;
+        }
+
+        .seat {
+            width: 40px;
+            height: 40px;
+            background-color: #444 !important; /* Force Dark Gray background */
+            border: 1px solid #555; /* Add border for visibility */
+            border-top-left-radius: 10px;
+            border-top-right-radius: 10px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: transparent; 
+        }
+
+        .seat:hover {
+            background-color: #666 !important;
+            color: #fff !important;
+        }
+
+        .seat.selected {
+            background-color: #E50914 !important; /* Red */
+            color: #fff !important;
+            border-color: #E50914;
+        }
+
+        .seat.booked {
+            background-color: #fff !important; /* White for booked */
+            cursor: not-allowed;
+            opacity: 0.5;
+            color: #000 !important;
+        }
+
+        .legend {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 14px;
+            color: #ccc;
+        }
+        
+        /* Small squares for the legend */
+        .legend-item .seat {
+            width: 20px;
+            height: 20px;
+            font-size: 0; /* Hide text in legend */
+            cursor: default;
+        }
+
+        .booking-summary {
+            background-color: #222;
+            padding: 20px;
+            border-radius: 10px;
+            max-width: 400px;
+            margin: 0 auto 50px;
+        }
+    </style>
+</head>
+<body>
+
+    <nav class="navbar">
+        <div class="container">
+            <a href="/" class="navbar-brand">CineBook</a>
+        </div>
+    </nav>
+
+    <div class="container seat-selection-container">
+        <h2>Select Seats for {{ show.movie.title }}</h2>
+        <p>{{ show.theater.name }} | {{ show.show_time|date:"g:i A" }}</p>
+
+        <!-- The Screen -->
+        <div class="screen">SCREEN</div>
+
+        <!-- Seat Map -->
+        <div class="seat-grid" id="seat-grid">
+            <!-- Seats will be generated here by JavaScript -->
+        </div>
+
+        <!-- Legend -->
+        <div class="legend">
+            <div class="legend-item"><div class="seat available"></div> Available</div>
+            <div class="legend-item"><div class="seat selected"></div> Selected</div>
+            <div class="legend-item"><div class="seat booked"></div> Booked</div>
+        </div>
+
+        <!-- Booking Summary -->
+        <div class="booking-summary">
+            <p>Selected Seats: <span id="selected-seats-display">None</span></p>
+            <p>Total Price: Rs. <span id="total-price">0</span></p>
+            
+            <!-- The Form that sends data to Django -->
+            <form method="post" action="{% url 'book_ticket' show.id %}">
+                {% csrf_token %}
+                <input type="hidden" name="selected_seats" id="selected_seats_input">
+                <button type="submit" class="btn btn-primary" id="book-btn" disabled>Book Tickets</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Pass booked seats data to JavaScript safely -->
+    {{ booked_seats|json_script:"booked-seats-data" }}
+    
+    <!-- SCRIPT MOVED HERE TO ENSURE IT LOADS -->
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // 1. Get Data from Django
+            const ticketPrice = {{ show.price|default:0 }}; 
+            const bookedSeatsData = document.getElementById('booked-seats-data').textContent;
+            const bookedSeats = JSON.parse(bookedSeatsData);
+
+            // 2. DOM Elements
+            const seatGrid = document.getElementById('seat-grid');
+            const selectedSeatsDisplay = document.getElementById('selected-seats-display');
+            const totalPriceDisplay = document.getElementById('total-price');
+            const selectedSeatsInput = document.getElementById('selected_seats_input');
+            const bookBtn = document.getElementById('book-btn');
+
+            // 3. Grid Configuration
+            const rows = 6; // A to F
+            const cols = 8; // 1 to 8
+            let selectedSeats = [];
+
+            // 4. Generate the Seat Grid
+            for (let i = 0; i < rows; i++) {
+                for (let j = 1; j <= cols; j++) {
+                    const seat = document.createElement('div');
+                    seat.classList.add('seat');
+                    
+                    // Create ID like "A1", "B3", etc.
+                    const rowLabel = String.fromCharCode(65 + i); // 65 is 'A'
+                    const seatId = `${rowLabel}${j}`;
+                    
+                    seat.dataset.id = seatId;
+                    seat.innerText = seatId; 
+                    seat.style.color = 'transparent'; // Hide text initially
+                    
+                    // Show text on hover (optional, handled by CSS usually)
+                    seat.onmouseover = function() { this.style.color = '#fff'; };
+                    seat.onmouseout = function() { this.style.color = 'transparent'; };
+
+                    // Check if seat is already booked
+                    if (bookedSeats.includes(seatId)) {
+                        seat.classList.add('booked');
+                    } else {
+                        // Add click event only if not booked
+                        seat.addEventListener('click', () => toggleSeat(seat, seatId));
+                    }
+
+                    seatGrid.appendChild(seat);
+                }
+            }
+
+            // 5. Toggle Seat Selection
+            function toggleSeat(seat, id) {
+                if (seat.classList.contains('selected')) {
+                    // Deselect
+                    seat.classList.remove('selected');
+                    selectedSeats = selectedSeats.filter(s => s !== id);
+                } else {
+                    // Select
+                    seat.classList.add('selected');
+                    selectedSeats.push(id);
+                }
+                updateSummary();
+            }
+
+            // 6. Update Summary UI & Hidden Form
+            function updateSummary() {
+                // Update UI text
+                if (selectedSeats.length > 0) {
+                    selectedSeatsDisplay.innerText = selectedSeats.join(', ');
+                    bookBtn.disabled = false;
+                } else {
+                    selectedSeatsDisplay.innerText = 'None';
+                    bookBtn.disabled = true;
+                }
+
+                // Calculate Price
+                const total = selectedSeats.length * ticketPrice;
+                totalPriceDisplay.innerText = total;
+
+                // Update Hidden Form Input
+                selectedSeatsInput.value = selectedSeats.join(',');
+            }
+        });
+    </script>
+
+</body>
+</html>
